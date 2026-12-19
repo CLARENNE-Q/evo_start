@@ -2,6 +2,7 @@
 import os
 import json
 import logging
+import ssl
 import hashlib
 from datetime import datetime, timedelta
 from typing import Any
@@ -12,6 +13,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import DOMAIN
+from .tls import creer_contexte_ssl
 
 JOURNALISEUR = logging.getLogger(__name__)
 
@@ -48,6 +50,7 @@ class CoordinateurEvoStart(DataUpdateCoordinator[dict[str, Any]]):
             update_interval=timedelta(seconds=60),
         )
         self.session_client = async_get_clientsession(hass)
+        self._contexte_ssl: ssl.SSLContext | None = None
         self.courriel = courriel.strip().lower()
         self.mot_de_passe_hache = self._calculer_sha1(mot_de_passe)
         self.identifiant_utilisateur: str | None = None
@@ -142,13 +145,18 @@ class CoordinateurEvoStart(DataUpdateCoordinator[dict[str, Any]]):
         url_cible = URL_POINT_ENTREE.format(seq=horodatage_ms)
         delai = ClientTimeout(total=DELAI_EXPIRATION_SECONDES)
 
+        if self._contexte_ssl is None:
+            self._contexte_ssl = await self.hass.async_add_executor_job(
+                creer_contexte_ssl
+            )
+
         try:
             async with self.session_client.post(
                 url_cible,
                 headers=EN_TETES_REQUETE,
                 data=json.dumps(charge_utile),
                 timeout=delai,
-                ssl=True,
+                ssl=self._contexte_ssl,
             ) as reponse:
                 if reponse.status != 200:
                     raise UpdateFailed(f"Erreur HTTP: {reponse.status}")

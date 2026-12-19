@@ -2,9 +2,9 @@
   "name": "EVO-START",
   "domains": ["lock", "sensor", "device_tracker", "button"],
   "codeowners": ["@CLARENNE-Q"],
-  "documentation": "https://github.com/CLARENNE-Q/iaqualink_iqpump01",
+  "documentation": "https://github.com/CLARENNE-Q/evo_start",
   "requirements": [],
-  "version": "2.0.0",
+  "version": "2.0.1",
   "config_flow": true,
   "render_readme": true
 }
